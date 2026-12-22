@@ -1,0 +1,31 @@
+name: live check
+
+# Run by hand from the Actions tab. Needs the repository or organization
+# secret IPROYAL_DATACENTER_PROXIES (your Formatted Proxy List, comma-separated).
+# If the list entries are host:port only, add IPROYAL_USERNAME and
+# IPROYAL_PASSWORD too. It loads one eBay search page and one item page;
+# read eBay's User Agreement before running it.
+on:
+  workflow_dispatch:
+    inputs:
+      item_url:
+        description: "An eBay item URL to parse (optional; default: the first search result)"
+        required: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check the proxy list, rotation and both parsers through IPRoyal
+        env:
+          IPROYAL_DATACENTER_PROXIES: ${{ secrets.IPROYAL_DATACENTER_PROXIES }}
+          IPROYAL_USERNAME: ${{ secrets.IPROYAL_USERNAME }}
+          IPROYAL_PASSWORD: ${{ secrets.IPROYAL_PASSWORD }}
+          LIVE_ITEM_URL: ${{ github.event.inputs.item_url }}
+        run: python scripts/live_check.py

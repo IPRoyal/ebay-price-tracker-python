@@ -1,0 +1,8 @@
+# What to track, one per line: "item" plus an item URL or number,
+# or "search" plus keywords or a search URL. Lines starting with # are skipped.
+# python track.py run --watchlist watchlist.txt adds any new lines before the run.
+#
+# The item numbers below are placeholders: replace them with listings you want to follow.
+item https://www.ebay.com/itm/123456789012
+item 234567890123
+search mechanical keyboard

@@ -1,0 +1,53 @@
+# A scheduled price run on GitHub Actions. To use it, copy this file to
+# .github/workflows/track-prices.yml in your own copy of the repo, commit a
+# watchlist.txt (see watchlist.example.txt), and add the repository secret
+# IPROYAL_DATACENTER_PROXIES: your Formatted Proxy List, comma-separated,
+# with credentials (host:port:user:pass). Whitelisting your own IP doesn't
+# help here, because GitHub's runners change IP.
+#
+# The price history (data/prices.db) is kept between runs in the Actions cache
+# and uploaded as an artifact with a CSV export and the change report.
+# GitHub may evict cache entries that go unused for 7 days.
+name: track prices
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # every day at 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Restore the price history
+        uses: actions/cache/restore@v4
+        with:
+          path: data/prices.db
+          key: prices-db-${{ github.run_id }}
+          restore-keys: prices-db-
+      - name: Run the tracker
+        env:
+          IPROYAL_DATACENTER_PROXIES: ${{ secrets.IPROYAL_DATACENTER_PROXIES }}
+        run: |
+          mkdir -p output
+          python track.py run --watchlist watchlist.txt --report | tee output/report.txt
+      - name: Export CSV
+        if: always()
+        run: python track.py export output/prices.csv
+      - name: Save the price history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/prices.db
+          key: prices-db-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prices
+          path: output/
